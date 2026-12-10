@@ -1,108 +1,71 @@
-
-# Tournament Match Timer — Phase 1 Plan
+# Export / import schedules and "we are moving" banner
 
 ## Goal
 
-Add a new section to the app at `/tournament` that gives a dojo a faithful Smoothcomp-style scoreboard for mock matches. The existing class-bell app at `/` is untouched. All work happens on the `tournament-timer` branch; you only Publish when v1 feels solid.
+Let anyone using the class bell save all of their schedule groups and classes to a file, load that file back in later, and see a banner asking them to export before the app moves off Lovable. None of this reaches the live site until you merge and publish it yourself.
 
-Phase 2 (tournament organizer software — brackets, fightorder, mat assignments, registration) is explicitly out of scope here. We'll set up data shapes that can grow into it without rework.
+## Step 1 — You: create a new branch from main (before I build)
 
-## Scope (what ships in v1)
+I cannot create or switch branches; that happens in GitHub and in Lovable's settings. The version open in Lovable right now is the tournament branch, so the work needs a fresh branch first.
 
-**Operator console (`/tournament`)**
-- Two athlete rows: White (top), Blue (bottom). Inline-editable name, country (3-letter code), club.
-- Per-athlete: `+ IPPON`, `+ WAZARI`, `+ SHIDO` and their `−` counterparts. Shido cards render as yellow card chips (1, 2, 3=disqualification).
-- Per-athlete Osaekomi sub-timer (00:00 chip). Starting osaekomi pauses the main clock and counts up; auto-Wazari at 10s, auto-Ippon at 20s (IJF). Stop/reset on release.
-- Main match clock: large MM:SS, configurable duration. Start/Pause toggle, ±1s and ±30s nudgers (matches the recording).
-- Golden Score: when regulation expires with a tie, "Go to Golden Score" puts the clock into count-**up** mode from 00:00; first score or shido-DQ ends the match.
-- End-game flow: "End Game" reveals a "Won by:" panel — Ippon, Wazari, Walkover, Hansokumake, No Show, Decision, Draw, Double WO/DQ, Double No Show — same grid as Smoothcomp. Selecting a reason locks the result.
-- Undo last scoring action (stack-based, unlimited within current match).
-- Switch Sides (swap White ↔ Blue including scores, names, osaekomi state).
-- "Back" controls present but stubbed for Phase 2: "Back to Bracket" and "Back to Fightorder" are visible/disabled with a tooltip "Coming in tournament mode."
-- End-of-match buzzer reuses `src/lib/audioSystem.ts`.
+1. In GitHub, open the repository and click the branch dropdown (top left of the file list).
+2. Make sure `main` is selected, type `export-import` in the box, and click "Create branch: export-import from main".
+3. In Lovable, open Project settings → Git and switch the synced branch to `export-import`.
+4. Come back to this chat and say "switched". I will confirm the tournament pages are gone (proof we are on a copy of main) before changing anything.
 
-**Keyboard shortcuts** (shown in a `?` help overlay)
-- `Space` start/pause main clock
-- `O` / `K` start/stop White / Blue osaekomi
-- `Q W E` White +Ippon / +Wazari / +Shido
-- `A S D` Blue +Ippon / +Wazari / +Shido
-- `Shift` + above = decrement
-- `U` undo, `X` switch sides, `G` enter golden score, `Enter` end game
+If the GitHub connection is still broken after your username change, tell me what the Git settings page shows and we will sort that out first.
 
-**Rule presets**
-- IJF: Senior 4:00, Junior 4:00, Cadet 4:00, Veteran 3:00. Win on Ippon, 2× Wazari (Wazari-awasete-Ippon), or opponent reaches 3 Shido.
-- USA Judo youth: Bantam 2:00, Intermediate 3:00, Juvenile 3:00, plus the IJF tiers above.
-- Custom: operator overrides match duration, golden-score cap (or unlimited), shido-to-DQ count, osaekomi Wazari/Ippon thresholds.
-- Preset picker on a "New Match" screen; values can be edited per match without changing the preset.
+## Step 2 — Export
 
-**Referee / Spectator view (`/tournament/display`)**
-- Read-only big-screen render of the same match: large clock, scores, names, shido cards, osaekomi sub-timer, "FINAL" / "GOLDEN SCORE" banner.
-- Synced from the operator tab via `BroadcastChannel('judo-match')` — same browser, no backend. Pop-out button on operator console opens it in a new window for projector/second screen.
-- Match state also mirrored to `localStorage` so the display survives a refresh.
+- An "Export" button in the Schedule Editor, next to "Reset to Defaults".
+- Downloads one file named like `svj-class-bell-backup-2026-12-10.json` containing every group and every class (names, days, start times, sections, durations, colours, bell choices, bell toggles, order, which group is active).
+- Exports what is saved, so unsaved edits in the editor are not included; the button says so in a short hint.
 
-**Navigation**
-- Add a "Tournament" link in the existing `Header`. Class-bell home route stays default.
-- `/tournament` operator, `/tournament/display` spectator, `/tournament/setup` new-match config.
+## Step 3 — Import
 
-## Out of scope (Phase 2+)
+- An "Import" button beside Export that opens a file picker.
+- The file is checked before anything is touched: it must be a class bell backup, with at least one group and one class, every class belonging to a group in the file, and valid times and durations. A bad file shows a clear message and leaves current data alone.
+- A confirmation box states that importing replaces all current groups and classes, with counts from the file ("2 groups, 6 classes").
+- On confirm, all existing data is replaced in one step (all or nothing), exactly one group is left active, and the main screen picks the next upcoming class automatically as it does today.
 
-Brackets, fightorder, competitor database, mat assignments, registration/payments, networked multi-mat scoreboards, video review, official results export. Data shapes leave room for these but no UI ships.
+## Step 4 — Banner
 
-## Technical Details
+- Shown at the top of the main clock screen the next time someone opens the app.
+- Text: "SVJ Class Bell is moving to a new home. Your schedules are saved only in this browser — export them now so you can bring them with you."
+- No address is shown, since there isn't one yet. Easy to add later.
+- Buttons: "Export my data" (downloads the file straight from the banner) and a dismiss "x".
+- It stays until dismissed or until an export is done, then stays hidden on that device. Small and out of the way so it does not interfere with reading the clock from across the dojo.
 
-**New files**
-```
-src/pages/Tournament.tsx               operator console
-src/pages/TournamentDisplay.tsx        referee/spectator view
-src/pages/TournamentSetup.tsx          new-match config (preset + overrides)
-src/components/tournament/
-  AthleteRow.tsx                       white or blue row w/ name/score/buttons
-  MainClock.tsx                        big MM:SS + nudgers
-  OsaekomiChip.tsx                     per-athlete osaekomi sub-timer
-  ShidoCards.tsx                       yellow-card visual
-  EndGamePanel.tsx                     "Won by:" reason grid
-  MatchControls.tsx                    golden score / undo / switch / end / back
-  KeyboardHelp.tsx                     shortcut overlay
-src/hooks/
-  useMatchTimer.ts                     main + golden-score + osaekomi tick logic
-  useMatchKeyboard.ts                  shortcut bindings
-  useMatchSync.ts                      BroadcastChannel + localStorage mirror
-src/lib/
-  matchStore.ts                        IndexedDB store for presets & last match
-  matchPresets.ts                      IJF + USA Judo preset definitions
-  matchTypes.ts                        Match, Athlete, ScoreEvent, MatchResult types
-  matchReducer.ts                      pure reducer; every UI action goes through it (powers undo)
-```
+## Step 5 — Testing
 
-**State model (reducer + event log)**
-- Single `MatchState` updated by `matchReducer(state, event)`. Events: `SCORE_ADD`, `SCORE_REMOVE`, `OSAEKOMI_START/STOP`, `CLOCK_START/PAUSE/NUDGE`, `ENTER_GOLDEN_SCORE`, `SWITCH_SIDES`, `END_MATCH`, `UNDO`.
-- Event log enables clean Undo and gives Phase 2 a built-in audit trail.
+Automated run in a real browser against the preview:
 
-**Timer accuracy**
-- `useMatchTimer` uses `performance.now()` deltas with a `requestAnimationFrame` loop for the visible clock and a separate `setTimeout` chain anchored to wall-clock for buzzer/auto-Wazari/auto-Ippon triggers (same pattern lesson learned from the class-bell drift work).
+1. Open the app with default data, confirm the banner appears.
+2. Edit a class (rename it, change a section duration), save, and export; check the downloaded file contains the edit.
+3. Reset to defaults so the edit is gone.
+4. Import the file; confirm the edited class and all groups are back and match the file exactly.
+5. Try a broken file and a non-backup file; confirm an error appears and data is unchanged.
+6. Dismiss the banner, reload, confirm it stays hidden.
 
-**Sync**
-- Operator broadcasts `MatchState` on every reducer commit. Display tab subscribes, renders read-only. `localStorage` write on every commit so a refreshed display reattaches without losing state.
+## Step 6 — Docs
 
-**Reuse**
-- `audioSystem.ts` for buzzer.
-- Existing Tailwind tokens / `glass-panel` / button variants — no new design tokens needed except a white-vs-blue athlete background pair (added as HSL semantic tokens in `index.css`).
-- `idb` store pattern from `scheduleStore.ts` mirrored in `matchStore.ts`.
+- Changelog entry for export/import and the banner.
+- Roadmap: move "Export/import schedules (JSON)" to completed.
 
-## Build order (suggested commits)
+## Step 7 — You: going live (when ready)
 
-1. Types + reducer + presets + unit-ish sanity checks (no UI yet).
-2. `/tournament/setup` page → choose preset, override durations, names, start match.
-3. `/tournament` operator console — main clock, scores, shido, osaekomi, end-game panel.
-4. Keyboard shortcuts + help overlay.
-5. `/tournament/display` referee view + BroadcastChannel sync + pop-out.
-6. Header nav link, polish, buzzer wiring, README + docs update.
+Open a pull request from `export-import` into `main` in GitHub, merge it, switch Lovable back to `main`, then Publish. Until then the live site is unchanged.
 
-## Docs to update at the end
+## Technical details
 
-- `documents/PRD.md` — add "Tournament Match Timer" feature section.
-- `documents/roadmap.md` — move tournament timer items from planned to completed; add Phase 2 stubs (brackets, fightorder, mat assignments).
-- `documents/project-structure.md` — add new files and the `Match` data model.
-- `documents/changelog.md` — entry for v1 ship.
+- `src/lib/scheduleStore.ts`: add `exportAllData()` returning `{ app: 'svj-class-bell', formatVersion: 1, exportedAt, groups, schedules }`; `parseBackup(text)` that validates and normalises (reusing `migrateSchedule`, recomputing section times with `recalculateSectionTimes`, rebuilding each group's `scheduleIds`, forcing a single active group); `importAllData(backup)` that clears and rewrites `groups` and `schedules` in a single readwrite transaction, modelled on `resetToDefaults()`.
+- New `src/lib/backupFile.ts`: Blob + temporary anchor download, and file reading.
+- New `src/components/MigrationBanner.tsx`, mounted in `src/pages/Index.tsx` above the header; dismissed state in `localStorage` (`svj-migration-banner-dismissed`).
+- `src/components/ScheduleEditor.tsx`: Export / Import buttons, hidden file input, confirm dialog using the existing alert dialog, reload editor data after import.
+- No database version bump; the stored shapes do not change.
+- Playwright script under `/tmp/browser/export-import/`, using the download event and `set_input_files`.
 
-Approve this and switch to build mode and I'll start with step 1 on the `tournament-timer` branch.
+## Optional ideas
+
+- Include the tournament timer's presets in the same backup file once that branch merges.
+- A "last exported on" note in the editor.
