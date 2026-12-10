@@ -33,7 +33,7 @@ Judo instructors need to track multiple class sections (warmup, newaza, tachiwaz
 - Export one versioned JSON file containing every saved group and class, including sections, durations, ordering, active group, bell choices and toggles.
 - Import compatible JSON after validating the entire file and confirming replacement of all current data. Invalid files do not modify saved schedules.
 - Empty groups and empty configurations are supported. Export includes saved edits only; unsaved edits must be saved first.
-- Show a dismissible banner on the next visit asking users to export before the move from Lovable to Vercel. The destination address is not yet available.
+- Show a dismissible popup on the next visit asking users to export before the move from Lovable to Vercel. Closing it or exporting remembers dismissal in this browser. The destination address is not yet available.
 - Browser-local schedules do not transfer automatically between hosts; users download on the old site and import on the new site.
 - Backup files contain configuration only, not audio assets or permissions.
 

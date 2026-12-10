@@ -5,7 +5,7 @@
 ### Added
 - JSON export for all saved schedule groups, classes, sections, ordering, active group and bell settings.
 - JSON import with version and field validation, replacement confirmation, and atomic storage updates.
-- Moving-to-Vercel banner asking users to export their browser-local schedules; dismissal persists on this browser. No new address is linked yet.
+- Moving-to-Vercel popup asking users to export their browser-local schedules; closing it or exporting remembers dismissal on this browser. No new address is linked yet.
 - Backup validation and IndexedDB safety tests.
 
 ### Fixed
