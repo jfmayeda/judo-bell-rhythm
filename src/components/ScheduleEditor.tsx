@@ -25,6 +25,7 @@ import {
 } from '@/lib/scheduleStore';
 import { audioSystem, BELL_SOUNDS, BellSound } from '@/lib/audioSystem';
 import { toast } from 'sonner';
+import { BackupControls } from './BackupControls';
 
 interface ScheduleEditorProps {
   onClose: () => void;
@@ -333,11 +334,13 @@ export function ScheduleEditor({ onClose, currentScheduleId }: ScheduleEditorPro
                 Save
               </Button>
             )}
-            <Button variant="ghost" size="icon" onClick={onClose}>
+            <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close schedule editor">
               <X className="w-5 h-5" />
             </Button>
           </div>
         </div>
+
+        <BackupControls hasChanges={hasChanges} onImported={onClose} />
 
         {/* Group selector */}
         <div className="mb-6">

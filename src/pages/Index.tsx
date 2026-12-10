@@ -5,6 +5,7 @@ import { Countdown } from '@/components/Countdown';
 import { CurrentSectionProgress } from '@/components/CurrentSectionProgress';
 import { ScheduleEditor } from '@/components/ScheduleEditor';
 import { Header } from '@/components/Header';
+import { MoveNotice } from '@/components/MoveNotice';
 import { Schedule, ScheduleGroup, DayOfWeek, initializeSchedules, getScheduleById, getAllSchedules, getAllGroups, getActiveGroup, setActiveGroup, getCurrentDaySchedule, formatTime12Hour, formatTimeDisplay, timeToMinutes, getCurrentTimeMinutes } from '@/lib/scheduleStore';
 import { useScheduleTimer } from '@/hooks/useScheduleTimer';
 import { Bell } from 'lucide-react';
@@ -249,25 +250,10 @@ const Index = () => {
     const activeGroup = allGroups.find(g => g.isActive) || allGroups[0];
     setCurrentGroup(activeGroup);
 
-    // Reload current schedule if it still exists, otherwise pick from active group
-    if (schedule) {
-      const updated = await getScheduleById(schedule.id);
-      if (updated) {
-        setSchedule(updated);
-        // Refresh next schedule info
-        const groupSchedules = allSchedules.filter(s => s.groupId === activeGroup?.id);
-        const result = findBestScheduleForTime(groupSchedules);
-        if (result) setNextScheduleInfo(result);
-      } else {
-        // Schedule was deleted, pick from active group
-        const groupSchedules = allSchedules.filter(s => s.groupId === activeGroup?.id);
-        const result = findBestScheduleForTime(groupSchedules);
-        if (result) {
-          setSchedule(result.schedule);
-          setNextScheduleInfo(result);
-        }
-      }
-    }
+    // Imports replace all data: select from the newly loaded active group, never stale state.
+    const result = findBestScheduleForTime(allSchedules.filter(s => s.groupId === activeGroup?.id));
+    setSchedule(result?.schedule ?? null);
+    setNextScheduleInfo(result ?? null);
   };
   if (!initialized) {
     return <div className="min-h-screen flex items-center justify-center bg-background">
@@ -288,6 +274,7 @@ const Index = () => {
       
       {/* Header */}
       <Header groups={groups} currentGroup={currentGroup} currentSchedule={schedule} onGroupChange={handleGroupChange} onSettingsClick={() => setShowEditor(true)} isMuted={isMuted} onMuteToggle={() => setIsMuted(!isMuted)} />
+      <MoveNotice />
 
       {/* Main content */}
       <main className="min-h-screen flex flex-col items-center justify-center px-4 pt-20 pb-32">

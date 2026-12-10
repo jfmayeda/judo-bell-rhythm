@@ -22,6 +22,15 @@ src/
 └── index.css        # Global styles
 ```
 
+## Backup Modules
+
+- `src/lib/scheduleBackup.ts`: version 1 JSON contract, validation and download delivery.
+- `src/lib/scheduleStore.ts`: consistent saved-data export, atomic import, and notice dismissal in IndexedDB.
+- `src/components/BackupControls.tsx`: editor export/import actions with replacement confirmation.
+- `src/components/MoveNotice.tsx`: moving-to-Vercel banner and export action.
+- `src/lib/scheduleBackup.test.ts`: backup integrity, invalid import safety and empty-state persistence tests.
+- `vitest.config.ts` and `src/test/setup.ts`: Vitest with browser-like storage for tests.
+
 ## Key Data Models
 
 ### Schedule

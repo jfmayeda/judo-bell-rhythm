@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.2.0] - 2026-12-10
+
+### Added
+- JSON export for all saved schedule groups, classes, sections, ordering, active group and bell settings.
+- JSON import with version and field validation, replacement confirmation, and atomic storage updates.
+- Moving-to-Vercel banner asking users to export their browser-local schedules; dismissal persists on this browser. No new address is linked yet.
+- Backup validation and IndexedDB safety tests.
+
+### Fixed
+- Imported data is selected immediately on the timer screen without retaining an old class from a different group.
+- Intentionally empty imported configurations remain empty after refresh instead of being replaced by defaults.
+
+### Notes
+- Export includes saved data only; save editor changes first. Import replaces all groups/classes rather than merging them.
+- Backups contain configuration, not audio files or browser permissions. They can be imported on another host running this compatible app.
+- This release is prepared for a separate branch; no publishing or merge to main is performed here.
+
 ## [3.0.4] - 2024-12-16
 
 ### Fixed

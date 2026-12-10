@@ -1,5 +1,6 @@
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
 import { BellSound } from './audioSystem';
+import { createScheduleBackup, parseScheduleBackup, ScheduleBackup } from './scheduleBackup';
 
 export interface Section {
   id: string;
@@ -284,6 +285,7 @@ const defaultSchedules: Schedule[] = [
 
 export async function initializeSchedules(): Promise<void> {
   const db = await getDB();
+  if ((await db.get('meta', 'initialized'))?.value) return;
   
   // Check if user already has data
   const existingGroups = await db.getAll('groups');
@@ -291,6 +293,7 @@ export async function initializeSchedules(): Promise<void> {
   
   // If user has data, skip initialization
   if (existingGroups.length > 0 && existingSchedules.length > 0) {
+    await db.put('meta', { key: 'initialized', value: true });
     return;
   }
   
@@ -302,6 +305,34 @@ export async function initializeSchedules(): Promise<void> {
   for (const schedule of defaultSchedules) {
     await db.put('schedules', schedule);
   }
+  await db.put('meta', { key: 'initialized', value: true });
+}
+
+export async function exportScheduleBackup(): Promise<ScheduleBackup> {
+  const db = await getDB();
+  const tx = db.transaction(['groups', 'schedules'], 'readonly');
+  const [groups, schedules] = await Promise.all([tx.objectStore('groups').getAll(), tx.objectStore('schedules').getAll()]);
+  await tx.done;
+  return createScheduleBackup(groups.sort((a, b) => a.order - b.order), schedules.sort((a, b) => a.order - b.order));
+}
+
+export async function importScheduleBackup(value: unknown): Promise<void> {
+  const backup = parseScheduleBackup(value);
+  const db = await getDB();
+  const tx = db.transaction(['groups', 'schedules', 'meta'], 'readwrite');
+  const requests: Promise<unknown>[] = [tx.objectStore('groups').clear(), tx.objectStore('schedules').clear()];
+  for (const group of backup.groups) requests.push(tx.objectStore('groups').put(group));
+  for (const schedule of backup.schedules) requests.push(tx.objectStore('schedules').put(schedule));
+  requests.push(tx.objectStore('meta').put({ key: 'initialized', value: true }));
+  await Promise.all([...requests, tx.done]);
+}
+
+export async function isMoveNoticeDismissed(): Promise<boolean> {
+  return !!(await (await getDB()).get('meta', 'move-notice-dismissed'))?.value;
+}
+
+export async function dismissMoveNotice(): Promise<void> {
+  await (await getDB()).put('meta', { key: 'move-notice-dismissed', value: true });
 }
 
 export async function resetToDefaults(): Promise<void> {

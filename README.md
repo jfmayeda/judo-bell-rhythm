@@ -2,6 +2,16 @@
 
 ## Project info
 
+## Schedule backups and migration
+
+Open **Settings → Export** to download all saved schedule groups and classes as a versioned JSON backup. Save any pending edits first; export does not include unsaved changes.
+
+Open **Settings → Import** to choose that file. After validation, confirm replacing all current groups and classes. Export your existing configuration first if you want to keep it. Invalid files leave saved data unchanged.
+
+The app shows a moving-to-Vercel notice with an **Export my data** button. Schedules live in this browser’s IndexedDB and do not transfer automatically to another address. Keep the JSON file and import it when the new address is available. Audio choices are preserved, but audio files and browser audio permissions are not included.
+
+Run backup tests with `bun run test --maxWorkers=2`.
+
 **URL**: https://lovable.dev/projects/3c745582-5b33-4316-a866-3a1aa15d81c5
 
 ## How can I edit this code?
